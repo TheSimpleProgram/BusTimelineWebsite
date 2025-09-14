@@ -75,8 +75,10 @@
         .brand {
             display: flex;
             align-items: center;
-            gap: 0.6rem;
+            font-size: 150%;
+            gap: 0.8rem;
             font-weight: 800;
+            font-family: 'Trebuchet MS';
         }
 
         .pill {
@@ -229,7 +231,6 @@
             border-radius: 4px;
             background: linear-gradient(180deg, var(--rail), #7dd3fc);
             z-index: 1;
-            /* top and height will be set by js */
         }
 
         .stop {
@@ -271,6 +272,28 @@
             z-index: 2;
         }
 
+        .bus-icon {
+            position: absolute;
+            left: 10px;
+            width: 12px;
+            height: 12px;
+            background-color: var(--accent);
+            border-radius: 50%;
+            z-index: 10;
+            box-shadow: 0 0 8px var(--accent);
+            
+        }
+
+        @keyframes moveBus {
+            from {
+                transform: translateY(0);
+            }
+
+            to {
+                transform: translateY(300px);
+            }
+        }
+
         .row {
             display: flex;
             align-items: center;
@@ -294,7 +317,7 @@
 
         .in-range {
             background: rgba(34, 195, 169, .10);
-            border-color: #1b3a34;
+            border-color: #0ee9be;
         }
 
         html[data-theme="light"] .in-range {
@@ -333,7 +356,8 @@
 
         .grid {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-rows: repeat(2, minmax(0, 1fr));
             gap: 12px;
         }
 
@@ -393,14 +417,15 @@
             right: 16px;
             bottom: 96px;
             z-index: 18;
-            background: #151c2b;
+            background: #f00606;
             border: 1px solid var(--border);
-            color: #ffb4b4;
+            color: #efefef;
             font-weight: 800;
             padding: 8px 12px;
             border-radius: 999px;
             cursor: pointer;
             box-shadow: 0 10px 30px rgba(0, 0, 0, .3);
+            font-size: 80%;
         }
 
         .em-menu {
@@ -572,7 +597,22 @@
             cursor: pointer;
             font-weight: 600;
         }
+
+        /*Map releated*/
+        #map {
+            height: 400px;
+            width: 100%;
+        }
     </style>
+
+
+    <!--Map releated-->
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live Laptop Location Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 
 <body>
@@ -595,11 +635,13 @@
             <span class="chip" id="liveBadge"><span class="spin" aria-hidden="true"></span> LIVE</span>
         </div>
     </header>
+
     <main>
         <section class="panel" aria-labelledby="routeTitle">
             <h2 id="routeTitle">Route timeline</h2>
             <div class="timeline" id="timeline" role="list">
                 <div class="axis" aria-hidden="true"></div>
+                <div id="bus-icon" class="bus-icon"></div>
             </div>
         </section>
         <aside class="panel" aria-labelledby="detailsTitle">
@@ -613,11 +655,35 @@
                     <div class="label" id="lblEta">ETA to end</div>
                     <div class="value" id="etaVal">--</div>
                 </div>
+                <div class="stat">
+                    <div class="label" id="distLabel">Distance (km)</div>
+                    <div class="value" id="distanceVal">--</div>
+                </div>
+                <div class="stat">
+                    <div class="label" id="timeLabel">Time (h)</div>
+                    <div class="value" id="timeVal">--</div>
+                </div>
+                <div class="stat">
+                    <div class="label" id="coveredLabel">Route Covered (%)</div>
+                    <div class="value" id="percentVal">--</div>
+                </div>
+                <div class="stat">
+                    <div class="label" id="stopsLabel">Stops</div>
+                    <div class="value" id="stopCountVal">--</div>
+                </div>
+            </div>
+            <button id="showMapBtn">Show Live Map</button>
+            <button id="hideMapBtn" style="display:none; margin-left: 10px;">Hide Map</button>
+
+            <div id="mapContainer"
+                style="width: 700px; height: 450px; border: 2px solid #888; border-radius: 8px; box-shadow: 2px 2px 8px rgba(0,0,0,0.2); overflow: hidden; display: none;">
+                <div id="map" style="width: 100%; height: 100%;"></div>
             </div>
             <p class="label" style="margin-top:10px" id="geoHint">Pick a bus, then choose Start and End stops; allow
                 location for live speed.</p>
         </aside>
     </main>
+
     <button class="em-trigger" id="emBtn" aria-haspopup="true" aria-expanded="false">⚠ Emergency</button>
     <div class="em-menu" id="emMenu" role="menu" aria-label="Emergency contacts">
         <div class="em-item" role="menuitem">
@@ -631,11 +697,13 @@
                 id="busAct">Call</a>
         </div>
     </div>
+
     <button class="fab" id="speedFab" aria-live="polite">
         <div><small id="speedSmall">Speed</small>
             <div class="big" id="speedFabVal">-- km/h</div>
         </div>
     </button>
+
     <button class="chat-fab" id="chatToggle" aria-label="Open chatbot"><svg viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2">
             <path d="M21 15a4 4 0 0 1-4 4H9l-6 4 2-6a8 8 0 1 1 16-2Z" />
@@ -643,6 +711,7 @@
             <circle cx="13" cy="13" r="1" />
             <circle cx="17" cy="13" r="1" />
         </svg></button>
+
     <section class="chat" id="chatBox" aria-label="Chatbot" aria-live="polite">
         <div class="chat-header">
             <div class="chat-title"><span class="chat-logo" aria-hidden="true"></span><span
@@ -656,6 +725,7 @@
         <form class="chat-input" id="chatForm"><input type="text" id="chatMsg" placeholder="Type message..."
                 autocomplete="off" /><button type="submit" id="sendBtn">Send</button></form>
     </section>
+
     <script>
         const BUSES = [{ id: 'B1', name: 'Bus 1' }, { id: 'B2', name: 'Bus 2' }, { id: 'B3', name: 'Bus 3' }];
         const STOPS = {
@@ -667,18 +737,39 @@
         const busSel = $('busSel'), startSel = $('startSel'), endSel = $('endSel'), timeline = $('timeline');
         const speedVal = $('speedVal'), speedFabVal = $('speedFabVal'), etaVal = $('etaVal');
         const themeToggle = document.getElementById('themeToggle');
+
         themeToggle.addEventListener('click', () => {
             const current = document.documentElement.getAttribute('data-theme') || 'dark';
             const next = current === 'light' ? 'dark' : 'light';
             document.documentElement.setAttribute('data-theme', next);
             themeToggle.textContent = next === 'light' ? '☀️' : '🌙';
         });
+
         const STR = {
-            en: { title: 'Bus Route Live', bus: 'Bus', start: 'Start', end: 'End', route: 'Route timeline', details: 'Details', speed: 'Current speed', eta: 'ETA to end', speedSmall: 'Speed', hint: 'Pick a bus, then choose Start and End stops; allow location for live speed.' },
-            hi: { title: 'बस रूट लाइव', bus: 'बस', start: 'शुरुआत', end: 'अंत', route: 'रूट टाइमलाइन', details: 'विवरण', speed: 'वर्तमान गति', eta: 'अंत तक ETA', speedSmall: 'गति', hint: 'बस चुनें और स्टार्ट/एंड स्टॉप चुनें; लाइव गति के लिए लोकेशन अनुमति दें।' },
-            pa: { title: 'ਬਸ ਰੂਟ ਲਾਈਵ', bus: 'ਬਸ', start: 'ਸ਼ੁਰੂ', end: 'ਅੰਤ', route: 'ਰੂਟ ਟਾਈਮਲਾਈਨ', details: 'ਵੇਰਵੇ', speed: 'ਮੌਜੂਦਾ ਗਤੀ', eta: 'ਅੰਤ ਤੱਕ ETA', speedSmall: 'ਸਪੀਡ', hint: 'ਬਸ ਚੁਣੋ ਅਤੇ ਸ਼ੁਰੂ/ਅੰਤ ਸਟਾਪ ਚੁਣੋ; ਲਾਈਵ ਸਪੀਡ ਲਈ ਲੋਕੇਸ਼ਨ ਇਜਾਜ਼ਤ ਦਿਓ।' }
+            en: {
+                title: 'Bus Route Live', bus: 'Bus', start: 'Start', end: 'End', route: 'Route timeline', details: 'Details',
+                speed: 'Current speed', eta: 'ETA to end', speedSmall: 'Speed', hint: 'Pick a bus, then choose Start and End stops; allow location for live speed.',
+                distLabel: 'Distance (km)', timeLabel: 'Time (h)', coveredLabel: 'Route Covered (%)', stopsLabel: 'Stops',
+                emBtn: '⚠ Emergency', polLbl: 'Police', hosLbl: 'Hospital', busLbl: 'Bus Service', call: 'Call',
+                chatTitle: 'Chatbot', chatWelcome: 'Hi! Ask about routes, stops, or ETAs.', chatPlaceholder: 'Type message...', send: 'Send'
+            },
+            hi: {
+                title: 'बस रूट लाइव', bus: 'बस', start: 'शुरुआत', end: 'अंत', route: 'रूट टाइमलाइन', details: 'विवरण',
+                speed: 'वर्तमान गति', eta: 'अंत तक ETA', speedSmall: 'गति', hint: 'बस चुनें और स्टार्ट/एंड स्टॉप चुनें; लाइव गति के लिए लोकेशन अनुमति दें।',
+                distLabel: 'दूरी (किमी)', timeLabel: 'समय (घंटा)', coveredLabel: 'तय रूट (%)', stopsLabel: 'स्टॉप',
+                emBtn: '⚠ आपातकाल', polLbl: 'पुलिस', hosLbl: 'अस्पताल', busLbl: 'बस सेवा', call: 'कॉल करें',
+                chatTitle: 'चैटबॉट', chatWelcome: 'नमस्ते! रूट, स्टॉप, या ETA के बारे में पूछें।', chatPlaceholder: 'संदेश टाइप करें...', send: 'भेजें'
+            },
+            pa: {
+                title: 'ਬਸ ਰੂਟ ਲਾਈਵ', bus: 'ਬਸ', start: 'ਸ਼ੁਰੂ', end: 'ਅੰਤ', route: 'ਰੂਟ ਟਾਈਮਲਾਈਨ', details: 'ਵੇਰਵੇ',
+                speed: 'ਮੌਜੂਦਾ ਗਤੀ', eta: 'ਅੰਤ ਤੱਕ ETA', speedSmall: 'ਸਪੀਡ', hint: 'ਬਸ ਚੁਣੋ ਅਤੇ ਸ਼ੁਰੂ/ਅੰਤ ਸਟਾਪ ਚੁਣੋ; ਲਾਈਵ ਸਪੀਡ ਲਈ ਲੋਕੇਸ਼ਨ ਇਜਾਜ਼ਤ ਦਿਓ।',
+                distLabel: 'ਦੂਰੀ (ਕਿਮੀ)', timeLabel: 'ਸਮਾਂ (ਘੰਟਾ)', coveredLabel: 'ਤੈਅ ਰੂਟ (%)', stopsLabel: 'ਸਟਾਪ',
+                emBtn: '⚠ ਐਮਰਜੈਂਸੀ', polLbl: 'ਪੁਲਿਸ', hosLbl: 'ਹਸਪਤਾਲ', busLbl: 'ਬੱਸ ਸੇਵਾ', call: 'ਕਾਲ ਕਰੋ',
+                chatTitle: 'ਚੈਟਬੋਟ', chatWelcome: 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਰੂਟ, ਸਟਾਪ, ਜਾਂ ETA ਬਾਰੇ ਪੁੱਛੋ।', chatPlaceholder: 'ਸੁਨੇਹਾ ਟਾਈਪ ਕਰੋ...', send: 'ਭੇਜੋ'
+            }
         };
         let LANG = 'en';
+
         function applyLang() {
             const T = STR[LANG];
             document.documentElement.lang = LANG;
@@ -690,17 +781,35 @@
             $('detailsTitle').textContent = T.details;
             $('lblSpeed').textContent = T.speed;
             $('lblEta').textContent = T.eta;
+            $('distLabel').textContent = T.distLabel;
+            $('timeLabel').textContent = T.timeLabel;
+            $('coveredLabel').textContent = T.coveredLabel;
+            $('stopsLabel').textContent = T.stopsLabel;
             $('speedSmall').textContent = T.speedSmall;
             $('geoHint').textContent = T.hint;
+            $('emBtn').textContent = T.emBtn;
+            $('polLbl').textContent = T.polLbl;
+            $('hosLbl').textContent = T.hosLbl;
+            $('busLbl').textContent = T.busLbl;
+            $('polAct').textContent = T.call;
+            $('hosAct').textContent = T.call;
+            $('busAct').textContent = T.call;
+            $('chatTitle').textContent = T.chatTitle;
+            $('chatWelcome').textContent = T.chatWelcome;
+            $('chatMsg').placeholder = T.chatPlaceholder;
+            $('sendBtn').textContent = T.send;
         }
+
         $('langSel').addEventListener('change', e => {
             LANG = e.target.value;
             applyLang();
         });
+
         function initSelects() {
             busSel.innerHTML = BUSES.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
             loadStops(busSel.value);
         }
+
         function loadStops(busId) {
             const stops = STOPS[busId] || [];
             const opts = stops.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
@@ -714,15 +823,17 @@
             updateRangeHighlight();
             updateETA();
         }
+
         busSel.addEventListener('change', e => loadStops(e.target.value));
         [startSel, endSel].forEach(sel => sel.addEventListener('change', () => {
             updateRangeHighlight();
             updateETA();
         }));
+
         let currentStops = [];
         function renderStops(stops) {
             currentStops = stops;
-            timeline.querySelectorAll('.stop').forEach(n => n.remove());
+            
             stops.forEach(s => {
                 const el = document.createElement('div');
                 el.className = 'stop';
@@ -731,16 +842,9 @@
                 el.innerHTML = `<span class="dot" aria-hidden="true"></span><div class="row"><div><div class="name">${s.name}</div><div class="meta">${s.km} km from start</div></div><div class="eta" id="eta-${s.id}">ETA --</div></div>`;
                 timeline.appendChild(el);
             });
-            const stopsEls = timeline.querySelectorAll('.stop');
-            const axis = timeline.querySelector('.axis');
-            if (stopsEls.length && axis) {
-                const first = stopsEls[0], last = stopsEls[stopsEls.length - 1];
-                const axisTop = first.offsetTop + first.offsetHeight / 2;
-                const axisBottom = last.offsetTop + last.offsetHeight / 2;
-                axis.style.top = axisTop + "px";
-                axis.style.height = (axisBottom - axisTop) + "px";
-            }
+            
         }
+
         function updateRangeHighlight() {
             const startId = startSel.value, endId = endSel.value;
             const ids = currentStops.map(s => s.id);
@@ -748,6 +852,7 @@
             const [a, b] = i0 <= i1 ? [i0, i1] : [i1, i0];
             timeline.querySelectorAll('.stop').forEach((el, idx) => el.classList.toggle('in-range', idx >= a && idx <= b));
         }
+
         const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
         function calcDistanceKm(aId, bId) {
             const idx = currentStops.findIndex(s => s.id === aId);
@@ -757,6 +862,7 @@
             const kmA = currentStops[a].km, kmB = currentStops[b].km;
             return Math.max(0, kmB - kmA);
         }
+
         function updateETA() {
             const startId = startSel.value, endId = endSel.value;
             const dist = calcDistanceKm(startId, endId);
@@ -766,6 +872,7 @@
             const endLabel = document.getElementById(`eta-${endId}`);
             if (endLabel) endLabel.textContent = `ETA ${minutes} min`;
         }
+
         const kmh = mps => (mps * 3.6).toFixed(0);
         let prev = null;
         function toRad(x) { return x * Math.PI / 180; }
@@ -775,23 +882,27 @@
             const h = Math.sin(dLat / 2) ** 2 + Math.cos(A) * Math.cos(B) * Math.sin(dLon / 2) ** 2;
             return 2 * R * Math.asin(Math.sqrt(h));
         }
-        function onGeo(pos) {
-            const c = pos.coords;
-            let v = c.speed != null ? kmh(c.speed) : null;
-            if (v == null && prev) {
-                const dt = (pos.timestamp - prev.t) / 1000;
-                const d = hav(prev, { lat: c.latitude, lon: c.longitude });
-                v = (d / dt * 3.6).toFixed(0);
-            }
-            if (!Number.isFinite(Number(v))) v = '--';
-            speedVal.textContent = v;
-            speedFabVal.textContent = `${v} km/h`;
-            prev = { lat: c.latitude, lon: c.longitude, t: pos.timestamp };
-            updateETA();
+
+
+
+
+
+
+        function startDemoIfIdle() {
+            setTimeout(() => {
+                if (String(speedVal.textContent).trim() !== '--') return;
+                let t = 0, lat = 23.025, lon = 72.571;
+                setInterval(() => {
+                    t += 1.5;
+                    lat += 0.0008;
+                    lon += 0.0005 * Math.sin(t / 5);
+
+                    speedVal.textContent = '40';
+                    speedFabVal.textContent = '40 km/h';
+                }, 1500);
+            }, 3000);
         }
-        function onGeoError(err) { $('geoHint').textContent = `${STR[LANG].hint} (${err.message})`; }
-        function startGeo() { if (!('geolocation' in navigator)) return; navigator.geolocation.watchPosition(onGeo, onGeoError, { enableHighAccuracy: true, maximumAge: 1000, timeout: 12000 }); }
-        function startDemoIfIdle() { setTimeout(() => { if (String(speedVal.textContent).trim() !== '--') return; let t = 0, lat = 23.025, lon = 72.571; setInterval(() => { t += 1.5; lat += 0.0008; lon += 0.0005 * Math.sin(t / 5); onGeo({ coords: { latitude: lat, longitude: lon, accuracy: 15, heading: 90, speed: null }, timestamp: Date.now() }); speedVal.textContent = '40'; speedFabVal.textContent = '40 km/h'; }, 1500); }, 3000); }
+
         const chatToggle = $('chatToggle'), chatBox = $('chatBox'), chatClose = $('chatClose'), chatForm = $('chatForm'), chatBody = $('chatBody'), chatMsg = $('chatMsg');
         chatToggle.onclick = () => chatBox.classList.toggle('open');
         chatClose.onclick = () => chatBox.classList.remove('open');
@@ -806,16 +917,220 @@
                 chatBody.scrollTop = chatBody.scrollHeight;
             }, 600);
         });
+
         const emBtn = $('emBtn'), emMenu = $('emMenu');
         function closeMenu() { emMenu.classList.remove('open'); emBtn.setAttribute('aria-expanded', 'false'); }
         function toggleMenu() { const open = !emMenu.classList.contains('open'); if (open) { emMenu.classList.add('open'); emBtn.setAttribute('aria-expanded', 'true'); } else { closeMenu(); } }
         emBtn.addEventListener('click', e => { e.stopPropagation(); toggleMenu(); });
         document.addEventListener('click', e => { if (!emMenu.contains(e.target) && e.target !== emBtn) closeMenu(); });
         document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+
         applyLang();
         initSelects();
-        startGeo();
-        startDemoIfIdle();
+
+        // Javascript releated to values being displayed 
+        // --- Single WebSocket Connection ---
+        const ws = new WebSocket('wss://7f1478a3568e.ngrok-free.app/client');
+
+        ws.addEventListener("open", () => {
+            console.log("Connected to Python WebSocket server");
+        });
+
+        ws.addEventListener("close", () => {
+            console.log("Disconnected from Python WebSocket server");
+            if (mapInitialized) { // Clean up map on disconnect
+                hideMap();
+            }
+        });
+
+        ws.addEventListener("error", (err) => {
+            console.error("WebSocket error:", err);
+        });
+
+        // --- Map Variables ---
+        const showBtn = document.getElementById('showMapBtn');
+        const hideBtn = document.getElementById('hideMapBtn');
+        const mapContainer = document.getElementById('mapContainer');
+        let map;
+        let busMarker;
+        const stopMarkers = [];
+        let mapInitialized = false;
+
+        // --- Unified WebSocket Message Handler ---
+        ws.addEventListener("message", (event) => {
+            try {
+                const data = JSON.parse(event.data);
+
+                // --- UI Panel Updates ---
+                if (data.speed !== undefined && data.speed !== null) {
+                    const speed = Number(data.speed);
+                    speedVal.textContent = isFinite(speed) ? speed.toFixed(0) : '--';
+                    speedFabVal.textContent = isFinite(speed) ? `${speed.toFixed(0)} km/h` : '-- km/h';
+                }
+
+                if (data.eta !== undefined && data.eta !== null) {
+                    etaVal.textContent = `${data.eta} min`;
+                }
+
+                if (data.distance !== undefined && Array.isArray(data.distance)) {
+                    document.getElementById('distanceVal').textContent = data.distance[data.distance.length - 1];
+                }
+
+                if (data.time !== undefined) {
+                    const rawSeconds = Array.isArray(data.time) ? data.time[data.time.length - 1] : data.time;
+                    const hours = Number(rawSeconds) / 60;
+                    document.getElementById('timeVal').textContent = Math.round(minutes) + ' min';
+                }
+
+                if (data.percent_covered !== undefined && Array.isArray(data.percent_covered) && data.percent_covered.length > 0) {
+                    let latestPercent = data.percent_covered[data.percent_covered.length - 1];
+                    latestPercent = Number(latestPercent);
+                    if (isNaN(latestPercent)) {
+                    latestPercent = 0; 
+                }
+                    latestPercent = Math.max(0, Math.min(100, latestPercent));
+                    document.getElementById('percentVal').textContent = Math.round(latestPercent) + '%';
+                }
+
+                
+                if (data.stop_count !== undefined) {
+                        document.getElementById('stopCountVal').textContent = data.stop_count;
+                }
+
+                // --- Map Data Handling ---
+                if (mapInitialized) {
+                    // Handle location updates for the bus
+                    if (data.type === 'location' && data.latitude && data.longitude) {
+                        updateMap(data);
+                    }
+
+                    // Handle stop data updates
+                    if (data.type === 'stops' && Array.isArray(data.stops)) {
+                        updateStopMarkers(data.stops);
+                    }
+                }
+
+            } catch (err) {
+                console.error("Error parsing WebSocket message:", err);
+            }
+        });
+
+        // --- Map Control Functions ---
+        function initializeMap() {
+            if (mapInitialized) return;
+
+            mapContainer.style.display = 'block';
+            map = L.map('map').setView([20.5937, 78.9629], 5); // Default view centered on India
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            }).addTo(map);
+
+            mapInitialized = true;
+            showBtn.style.display = 'none';
+            hideBtn.style.display = 'inline-block';
+
+            // Optionally, request initial stop data from server
+            // ws.send(JSON.stringify({ type: 'request_stops' }));
+        }
+
+        function hideMap() {
+            if (!mapInitialized) return;
+
+            mapContainer.style.display = 'none';
+            showBtn.style.display = 'inline-block';
+            hideBtn.style.display = 'none';
+
+            if (map) {
+                map.remove();
+                map = null;
+            }
+
+            busMarker = null;
+            stopMarkers.forEach(marker => marker.remove());
+            stopMarkers.length = 0;
+            mapInitialized = false;
+        }
+
+        function updateMap(data) {
+            const { latitude, longitude, speed } = data;
+            const newLatLng = [latitude, longitude];
+            const speedStr = (typeof speed === 'number' && !isNaN(speed)) ? `${(speed * 3.6).toFixed(2)} km/h` : "N/A";
+
+            if (busMarker) {
+                busMarker.setLatLng(newLatLng);
+                busMarker.setPopupContent(`<b>Bus Location</b><br>Speed: ${speedStr}`);
+            } else {
+                busMarker = L.marker(newLatLng).addTo(map)
+                    .bindPopup(`<b>Bus Location</b><br>Speed: ${speedStr}`)
+                    .openPopup();
+            }
+            map.panTo(newLatLng);
+        }
+
+        function updateStopMarkers(stops) {
+            // Clear existing stop markers
+            stopMarkers.forEach(marker => marker.remove());
+            stopMarkers.length = 0;
+
+            // Add new markers
+            stops.forEach(stop => {
+                if (stop.lat && stop.lng) {
+                    const stopMarker = L.marker([stop.lat, stop.lng])
+                        .addTo(map)
+                        .bindPopup(stop.name);
+                    stopMarkers.push(stopMarker);
+                }
+            });
+        }
+
+        showBtn.addEventListener('click', initializeMap);
+        hideBtn.addEventListener('click', hideMap);
+
+        //Timeline1 
+        const timeline1 = document.getElementById('timeline');
+        const busIcon = document.getElementById('bus-icon');
+
+        const stopsEls = timeline.querySelectorAll('.stop');
+            const axis = timeline.querySelector('.axis');
+            if (stopsEls.length && axis) {
+                const first = stopsEls[0], last = stopsEls[stopsEls.length - 1];
+                const axisTop = first.offsetTop + first.offsetHeight / 2;
+                const axisBottom = last.offsetTop + last.offsetHeight / 2;
+                axis.style.top = axisTop + "px";
+                axis.style.height = (axisBottom - axisTop) + "px";
+            }
+
+            // Use the axis dimensions for calculating positions
+            const axisTop = axis.offsetTop;
+            const axisLen = axis.offsetHeight;
+
+        function placeStopsProportionally(percent_covered)
+         {
+        
+            if (!stopsEls.length || !axis || !percent_covered || percent_covered.length !== stopsEls.length) {
+                const first = stopsEls[0], last = stopsEls[stopsEls.length - 1];
+                const axisTop = first.offsetTop + first.offsetHeight / 2;
+                const axisBottom = last.offsetTop + last.offsetHeight / 2;
+                axis.style.top = axisTop + "px";
+                axis.style.height = (axisBottom - axisTop) + "px";
+
+                
+            }     
+            
+            // Place each stop at its proportional position
+            stopsEls.forEach((el, i) => {
+                const percent = percent_covered[i] / 100;
+                el.style.position = "absolute";
+                // Center the stop on the axis line
+                el.style.left = (axis.offsetLeft + axis.offsetWidth / 2 - el.offsetWidth / 2) + "px";
+                el.style.top = (axisTop + percent * axisLen - el.offsetHeight / 2) + "px";
+            });
+        }
+
+
+
     </script>
 </body>
 
